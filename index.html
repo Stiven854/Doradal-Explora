@@ -1,0 +1,1352 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Doradal Explora — Turismo, naturaleza y seguridad en el Magdalena Medio</title>
+<meta name="description" content="Plataforma digital de Doradal, Antioquia: qué hacer, mapa interactivo, hospedaje, gastronomía, seguridad frente a hipopótamos y contactos, todo en un solo lugar.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B4332'/%3E%3Cpath d='M8 44 L22 26 L32 38 L40 22 L56 44 Z' fill='%23E8963B'/%3E%3Cpath d='M4 48 Q32 38 60 48 L60 56 L4 56 Z' fill='%232C6E8C'/%3E%3Ccircle cx='46' cy='16' r='7' fill='%23F2B705'/%3E%3C/svg%3E">
+
+<style>
+/* ============================================================
+   TOKENS — identidad Doradal Explora
+   ============================================================ */
+:root{
+  --verde-selva:#12362A;
+  --verde-selva-2:#1B4332;
+  --verde-natural:#52796F;
+  --verde-natural-claro:#84A98C;
+  --azul-agua:#2C6E8C;
+  --azul-agua-claro:#5FA3BF;
+  --tierra:#F3EEE1;
+  --tierra-2:#E8DFC6;
+  --tierra-deep:#C9AD82;
+  --blanco:#FFFFFF;
+  --gris-oscuro:#22261F;
+  --gris-medio:#5B6058;
+  --acento:#E8963B;
+  --acento-oscuro:#C9761F;
+  --acento-suave:#F6D9AC;
+  --sol:#F2B705;
+
+  --font-display:'Fraunces', serif;
+  --font-body:'Inter', sans-serif;
+  --font-mono:'IBM Plex Mono', monospace;
+
+  --radius-lg:22px;
+  --radius-md:16px;
+  --radius-sm:10px;
+  --shadow-soft:0 10px 30px -12px rgba(18,42,28,0.28);
+  --shadow-card:0 6px 20px -8px rgba(18,42,28,0.18);
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+
+*,*::before,*::after{box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto;}
+  *,*::before,*::after{animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important;}
+}
+
+body{
+  margin:0;
+  font-family:var(--font-body);
+  color:var(--gris-oscuro);
+  background:var(--tierra);
+  -webkit-font-smoothing:antialiased;
+  line-height:1.55;
+}
+
+h1,h2,h3,h4{
+  font-family:var(--font-display);
+  color:var(--verde-selva-2);
+  margin:0 0 .5em 0;
+  letter-spacing:-0.01em;
+}
+p{margin:0 0 1em 0;}
+a{color:inherit;}
+img{max-width:100%;display:block;}
+button{font-family:inherit;cursor:pointer;}
+:focus-visible{outline:3px solid var(--acento); outline-offset:2px; border-radius:6px;}
+
+.container{max-width:1200px; margin:0 auto; padding:0 24px;}
+
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:.72rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--acento-oscuro);
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:14px;
+  font-weight:600;
+}
+.eyebrow::before{content:""; width:22px;height:1px; background:var(--acento-oscuro); display:inline-block;}
+
+section{padding:96px 0; position:relative;}
+@media (max-width:720px){ section{padding:64px 0;} }
+
+.section-head{max-width:660px; margin:0 auto 48px;}
+.section-head.left{margin-left:0;}
+.section-head h2{font-size:clamp(1.7rem,3.2vw,2.6rem); font-weight:600;}
+.section-head p{color:var(--gris-medio); font-size:1.05rem;}
+.section-head.center{text-align:center; margin-left:auto; margin-right:auto;}
+
+.reveal{opacity:0; transform:translateY(22px); transition:opacity .7s var(--ease), transform .7s var(--ease);}
+.reveal.is-visible{opacity:1; transform:translateY(0);}
+
+.btn{
+  display:inline-flex; align-items:center; gap:8px;
+  border:none; border-radius:999px; padding:14px 26px;
+  font-weight:700; font-size:.95rem; text-decoration:none;
+  transition:transform .2s var(--ease), box-shadow .2s var(--ease), background .2s var(--ease);
+}
+.btn-primary{background:var(--acento); color:var(--verde-selva); box-shadow:0 8px 22px -8px rgba(232,150,59,.75);}
+.btn-primary:hover{transform:translateY(-2px); box-shadow:0 12px 26px -8px rgba(232,150,59,.85);}
+.btn-outline{background:transparent; color:var(--tierra); border:1.5px solid rgba(243,238,225,.5);}
+.btn-outline:hover{background:rgba(243,238,225,.12); transform:translateY(-2px);}
+.btn-dark{background:var(--verde-selva); color:var(--tierra);}
+.btn-dark:hover{transform:translateY(-2px); box-shadow:0 10px 24px -10px rgba(18,42,28,.6);}
+.btn-sm{padding:9px 18px; font-size:.85rem;}
+.btn:disabled{opacity:.6; cursor:not-allowed; transform:none !important;}
+
+/* ============================================================
+   NAVBAR
+   ============================================================ */
+.navbar{
+  position:fixed; top:0; left:0; right:0; z-index:1000;
+  background:rgba(18,42,28,0.92);
+  backdrop-filter:blur(14px) saturate(140%);
+  -webkit-backdrop-filter:blur(14px) saturate(140%);
+  border-bottom:1px solid rgba(255,255,255,0.08);
+}
+.nav-inner{max-width:1200px; margin:0 auto; padding:0 24px; display:flex; align-items:center; justify-content:space-between; height:72px; gap:16px;}
+.brand{display:flex; align-items:center; gap:10px; font-family:var(--font-display); font-weight:600; color:var(--tierra); font-size:1.05rem; text-decoration:none; flex-shrink:0;}
+.brand svg{width:38px; height:38px; flex-shrink:0;}
+.brand small{display:block; font-family:var(--font-mono); font-size:.6rem; letter-spacing:.08em; color:var(--verde-natural-claro); font-weight:500; text-transform:uppercase;}
+
+.nav-links{display:flex; gap:2px; list-style:none; margin:0; padding:0;}
+.nav-links a{text-decoration:none; color:rgba(243,238,225,0.82); font-size:.88rem; font-weight:500; padding:9px 14px; border-radius:999px; transition:background .25s var(--ease), color .25s var(--ease); white-space:nowrap;}
+.nav-links a:hover, .nav-links a:focus-visible{background:rgba(255,255,255,0.1); color:var(--tierra);}
+.nav-links a.active{background:var(--acento); color:var(--verde-selva); font-weight:600;}
+
+.nav-search{
+  display:flex; align-items:center; gap:6px; background:rgba(255,255,255,.08);
+  border:1px solid rgba(255,255,255,.14); border-radius:999px; padding:6px 6px 6px 14px;
+  flex-shrink:1; min-width:0;
+}
+.nav-search input{
+  background:none; border:none; outline:none; color:var(--tierra); font-size:.85rem;
+  width:130px; font-family:var(--font-body);
+}
+.nav-search input::placeholder{color:rgba(243,238,225,.55);}
+.nav-search button{background:var(--acento); color:var(--verde-selva); border:none; border-radius:999px; width:30px; height:30px; display:flex; align-items:center; justify-content:center; flex-shrink:0;}
+
+.hamburger{display:none; flex-direction:column; gap:5px; background:none; border:none; padding:8px;}
+.hamburger span{width:24px; height:2px; background:var(--tierra); display:block; transition:transform .3s var(--ease), opacity .3s var(--ease);}
+.hamburger.open span:nth-child(1){transform:translateY(7px) rotate(45deg);}
+.hamburger.open span:nth-child(2){opacity:0;}
+.hamburger.open span:nth-child(3){transform:translateY(-7px) rotate(-45deg);}
+
+.mobile-panel{
+  display:none; position:fixed; top:72px; left:0; right:0; z-index:999;
+  background:var(--verde-selva-2); border-bottom:1px solid rgba(255,255,255,0.08);
+  padding:12px 24px 24px; max-height:calc(100vh - 72px); overflow-y:auto;
+  transform:translateY(-12px); opacity:0; pointer-events:none;
+  transition:transform .3s var(--ease), opacity .3s var(--ease);
+}
+.mobile-panel.open{transform:translateY(0); opacity:1; pointer-events:auto;}
+.mobile-panel a{display:block; padding:14px 4px; color:var(--tierra); text-decoration:none; font-weight:600; border-bottom:1px solid rgba(255,255,255,0.06);}
+.mobile-panel a:last-of-type{border-bottom:none;}
+.mobile-search{display:flex; gap:8px; margin-bottom:8px;}
+.mobile-search input{flex:1; border-radius:999px; border:1px solid rgba(255,255,255,.2); background:rgba(255,255,255,.08); color:var(--tierra); padding:10px 16px; font-size:.9rem;}
+.mobile-search button{background:var(--acento); color:var(--verde-selva); border:none; border-radius:999px; padding:0 18px; font-weight:700;}
+
+@media (max-width:980px){
+  .nav-links, .nav-search{display:none;}
+  .hamburger{display:flex;}
+  .mobile-panel{display:block;}
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.hero{
+  position:relative; min-height:100vh; display:flex; align-items:center; padding-top:110px; overflow:hidden;
+  background:
+    linear-gradient(180deg, rgba(18,42,28,.9) 0%, rgba(18,42,28,.8) 45%, rgba(18,42,28,.95) 100%),
+    linear-gradient(160deg, #143829 0%, #1B4332 55%, #12362A 100%);
+}
+.hero-topo{
+  position:absolute; inset:0; z-index:0; opacity:.35;
+  background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900"><g fill="none" stroke="%2352796F" stroke-width="1"><circle cx="150" cy="200" r="60"/><circle cx="150" cy="200" r="110"/><circle cx="150" cy="200" r="165"/><circle cx="740" cy="600" r="80"/><circle cx="740" cy="600" r="140"/><circle cx="740" cy="600" r="205"/><path d="M0 520 Q 220 480 420 540 T 900 500"/><path d="M0 580 Q 240 540 440 600 T 900 560"/></g></svg>');
+  background-size:cover; background-position:center;
+}
+.hero-inner{position:relative; z-index:2; max-width:1200px; margin:0 auto; padding:60px 24px 80px; width:100%;}
+.hero-eyebrow{color:var(--verde-natural-claro);}
+.hero-eyebrow::before{background:var(--verde-natural-claro);}
+.hero h1{color:var(--tierra); font-size:clamp(2.6rem,6vw,4.6rem); font-weight:700; max-width:16ch; line-height:1.03;}
+.hero .subtitle{color:var(--acento-suave); font-size:clamp(1.05rem,2vw,1.35rem); font-weight:600; max-width:36ch; margin-bottom:18px; font-family:var(--font-display);}
+.hero .lead{color:rgba(243,238,225,.82); font-size:1.05rem; max-width:52ch; margin-bottom:36px;}
+.hero-ctas{display:flex; gap:14px; flex-wrap:wrap; margin-bottom:56px;}
+.hero-stats{display:flex; gap:0; flex-wrap:wrap; border-top:1px solid rgba(255,255,255,.14); padding-top:28px; max-width:720px;}
+.hero-stat{flex:1; min-width:140px; padding-right:24px;}
+.hero-stat .num{font-family:var(--font-display); font-size:2.1rem; color:var(--sol); font-weight:700; line-height:1;}
+.hero-stat .lbl{color:rgba(243,238,225,.7); font-size:.82rem; margin-top:6px;}
+
+@media (max-width:640px){
+  .hero-ctas{flex-direction:column; align-items:stretch;}
+  .hero-stats{gap:20px 0;}
+}
+
+/* ============================================================
+   PROBLEMÁTICA & SOLUCIÓN
+   ============================================================ */
+.problema-grid{display:grid; grid-template-columns:1fr 1fr; gap:24px; margin-bottom:48px;}
+.problema-card{background:var(--blanco); border-radius:var(--radius-lg); padding:32px; box-shadow:var(--shadow-card);}
+.problema-card p{color:var(--gris-medio); font-size:1.02rem; margin:0;}
+.tag{display:inline-block; font-family:var(--font-mono); font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; font-weight:700; padding:6px 14px; border-radius:999px; margin-bottom:16px;}
+.tag-problema{background:#F6D9AC; color:var(--acento-oscuro);}
+.tag-solucion{background:#D9E6D3; color:var(--verde-selva);}
+
+.flujo{display:flex; align-items:center; justify-content:center; gap:14px; flex-wrap:wrap;}
+.flujo-item{display:flex; flex-direction:column; align-items:center; gap:8px; background:var(--blanco); border-radius:var(--radius-md); padding:18px 22px; box-shadow:var(--shadow-card); font-weight:700; min-width:120px; text-align:center;}
+.flujo-num{font-size:1.6rem;}
+.flujo-arrow{color:var(--acento-oscuro); font-size:1.4rem; font-weight:700;}
+@media (max-width:720px){ .problema-grid{grid-template-columns:1fr;} }
+
+/* ============================================================
+   QUÉ HACER EN DORADAL
+   ============================================================ */
+.section-dark{background:var(--verde-selva); color:var(--tierra);}
+.section-dark h2, .section-dark h3{color:var(--tierra);}
+.section-dark p{color:rgba(243,238,225,.78);}
+
+.grid-cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:26px;}
+.card{background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); border-radius:var(--radius-lg); overflow:hidden; transition:transform .3s var(--ease), box-shadow .3s var(--ease); display:flex; flex-direction:column;}
+.card:hover{transform:translateY(-6px); box-shadow:0 16px 34px -14px rgba(0,0,0,.4);}
+.card-media{height:150px; display:flex; align-items:center; justify-content:center; font-size:3.5rem; background:rgba(255,255,255,0.03);}
+.card-body{padding:22px 22px 26px; display:flex; flex-direction:column; flex:1;}
+.card-body h3{color:var(--tierra); font-size:1.25rem;}
+.card-body p{color:rgba(243,238,225,.72); font-size:.94rem; flex:1;}
+.card-meta{list-style:none; margin:0 0 18px; padding:0; font-size:.86rem; color:rgba(243,238,225,.65); display:flex; flex-direction:column; gap:4px;}
+
+/* HACIENDA NÁPOLES CARD */
+.napoles-card{display:grid; grid-template-columns:220px 1fr; gap:0; background:var(--blanco); border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow-soft); margin-top:32px; color:var(--gris-oscuro);}
+.napoles-card h3, .napoles-card h2{color:var(--verde-selva-2);}
+.napoles-media{background:linear-gradient(150deg,#E8963B,#12362A); display:flex; align-items:center; justify-content:center; font-size:5rem;}
+.napoles-body{padding:32px;}
+.contact-list{list-style:none; margin:0 0 22px; padding:0; display:flex; flex-direction:column; gap:8px; font-size:.98rem;}
+.contact-list a{color:var(--azul-agua); font-weight:600; text-decoration:none;}
+.contact-list a:hover{text-decoration:underline;}
+.price-warning{font-size:.85rem; color:var(--gris-medio); margin:18px 0 0; font-style:italic;}
+@media (max-width:720px){ .napoles-card{grid-template-columns:1fr;} .napoles-media{height:140px;} }
+
+/* ============================================================
+   PLANIFICA TU VISITA
+   ============================================================ */
+.planifica-box{background:var(--blanco); border-radius:var(--radius-lg); padding:40px; box-shadow:var(--shadow-card); max-width:900px; margin:0 auto;}
+.planifica-step{margin-bottom:30px;}
+.planifica-step h3{font-size:1.1rem; margin-bottom:16px;}
+.chip-group{display:flex; flex-wrap:wrap; gap:10px;}
+.chip{background:var(--tierra-2); border:1.5px solid transparent; border-radius:999px; padding:10px 18px; font-size:.9rem; font-weight:600; color:var(--gris-oscuro); transition:all .2s var(--ease); cursor:pointer;}
+.chip:hover{border-color:var(--acento);}
+.chip.active{background:var(--verde-selva); color:var(--tierra); border-color:var(--verde-selva);}
+.itinerario-hint{color:var(--gris-medio); text-align:center; margin:0;}
+.itinerario-result h3{text-align:center;}
+.itinerario-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px;}
+.itinerario-item{background:var(--tierra); border-radius:var(--radius-md); padding:20px; text-align:center;}
+.itinerario-item .momento{font-family:var(--font-mono); font-size:.72rem; letter-spacing:.1em; text-transform:uppercase; color:var(--acento-oscuro); font-weight:700; margin-bottom:8px;}
+.itinerario-item .lugar{font-weight:700; font-size:1.05rem;}
+
+/* ============================================================
+   MAPA
+   ============================================================ */
+.mapa-filtros{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:20px;}
+.filtro-chip{display:inline-flex; align-items:center; gap:8px; background:var(--blanco); border-radius:999px; padding:9px 16px; font-size:.86rem; font-weight:600; box-shadow:var(--shadow-card); cursor:pointer;}
+.filtro-chip input{accent-color:var(--acento-oscuro);}
+.mapa-wrap{position:relative; border-radius:var(--radius-lg); overflow:hidden; box-shadow:var(--shadow-soft);}
+#map{height:480px; width:100%; background:#dfe6dd;}
+.mapa-status{position:absolute; top:14px; left:14px; background:rgba(255,255,255,.92); padding:6px 14px; border-radius:999px; font-size:.8rem; font-weight:600; z-index:500; box-shadow:var(--shadow-card);}
+.mapa-note{font-size:.85rem; color:var(--gris-medio); margin-top:14px;}
+.leaflet-popup-content{font-family:var(--font-body); font-size:.9rem;}
+.popup-title{font-family:var(--font-display); font-weight:700; font-size:1.05rem; margin-bottom:4px; color:var(--verde-selva);}
+.popup-tag{display:inline-block; font-size:.68rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; padding:2px 8px; border-radius:999px; background:var(--tierra-2); color:var(--verde-selva); margin-bottom:6px;}
+.popup-actions a{display:inline-block; margin-top:8px; font-weight:700; color:var(--azul-agua); text-decoration:none; font-size:.85rem;}
+
+/* ============================================================
+   HIPOPÓTAMOS
+   ============================================================ */
+.hipo-grid{display:grid; grid-template-columns:1fr 1fr; gap:26px; margin-bottom:48px;}
+.hipo-info, .hipo-emergencia{background:var(--blanco); border-radius:var(--radius-lg); padding:32px; box-shadow:var(--shadow-card);}
+.hipo-info p{color:var(--gris-medio); font-size:.96rem;}
+.hipo-emergencia{background:#FDEEDC; border:1.5px solid var(--acento-suave);}
+.emergencia-list{margin:0 0 20px; padding-left:22px; display:flex; flex-direction:column; gap:10px; font-size:.95rem;}
+@media (max-width:900px){ .hipo-grid{grid-template-columns:1fr;} }
+
+.reporte-box{background:var(--blanco); border-radius:var(--radius-lg); padding:36px; box-shadow:var(--shadow-soft); scroll-margin-top:100px;}
+.form-note{color:var(--gris-medio); font-size:.9rem;}
+.form-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:18px;}
+.field{display:flex; flex-direction:column; gap:6px;}
+.field-wide{grid-column:1/-1;}
+.field label{font-weight:600; font-size:.88rem;}
+.field input, .field textarea{border:1.5px solid var(--tierra-2); border-radius:var(--radius-sm); padding:11px 14px; font-family:inherit; font-size:.95rem; background:var(--tierra);}
+.field input:focus, .field textarea:focus{outline:none; border-color:var(--acento);}
+.field.invalid input, .field.invalid textarea{border-color:#c0392b; background:#fdf1ef;}
+.geo-row{display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-bottom:18px;}
+.geo-status{font-size:.85rem; color:var(--gris-medio);}
+.geo-status.ok{color:#1B4332; font-weight:600;}
+.geo-status.err{color:#c0392b; font-weight:600;}
+.upload-box{border:2px dashed var(--tierra-2); border-radius:var(--radius-md); padding:20px; text-align:center;}
+.upload-box label{display:block; font-weight:600; margin-bottom:10px; cursor:pointer;}
+.upload-box.dragover{border-color:var(--acento); background:var(--tierra);}
+.upload-preview{display:flex; align-items:center; gap:16px; margin-top:12px;}
+.upload-preview img{width:96px; height:96px; object-fit:cover; border-radius:var(--radius-sm);}
+@media (max-width:720px){ .form-grid{grid-template-columns:1fr;} }
+
+/* ============================================================
+   CONTACTOS
+   ============================================================ */
+.grid-contacts{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:20px;}
+.contact-card{background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.1); border-radius:var(--radius-md); padding:24px;}
+.contact-card h3{color:var(--tierra); font-size:1.05rem;}
+.contact-card p{color:rgba(243,238,225,.75); font-size:.92rem;}
+.contact-card a{color:var(--sol); font-weight:700; text-decoration:none;}
+.contact-card .pending{font-style:italic; color:rgba(243,238,225,.55);}
+
+/* ============================================================
+   DIRECTORIO
+   ============================================================ */
+.directorio-toolbar{display:flex; flex-direction:column; gap:16px; margin-bottom:24px;}
+.dir-search-input{width:100%; padding:14px 20px; border-radius:999px; border:1.5px solid var(--tierra-2); font-size:1rem; background:var(--blanco);}
+.dir-search-input:focus{outline:none; border-color:var(--acento);}
+.dir-disclaimer{font-size:.86rem; color:var(--gris-medio); background:var(--tierra-2); border-radius:var(--radius-sm); padding:12px 16px; margin:20px 0;}
+.grid-directorio{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:22px;}
+.dir-card{background:var(--blanco); border-radius:var(--radius-md); overflow:hidden; box-shadow:var(--shadow-card); transition:transform .25s var(--ease);}
+.dir-card:hover{transform:translateY(-4px);}
+.dir-media{height:110px; display:flex; align-items:center; justify-content:center; font-size:2.4rem; background:linear-gradient(140deg, var(--tierra-2), #E3DAC9);}
+.dir-body{padding:20px;}
+.dir-body h3{font-size:1.1rem; margin-bottom:6px;}
+.dir-body p{color:var(--gris-medio); font-size:.88rem; margin-bottom:12px;}
+.dir-body a{color:var(--azul-agua); font-weight:700; text-decoration:none; font-size:.88rem;}
+
+/* ============================================================
+   EQUIPO / SOBRE NOSOTROS
+   ============================================================ */
+.grid-equipo{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:22px;}
+.equipo-card{background:var(--blanco); border-radius:var(--radius-md); padding:28px 20px; text-align:center; box-shadow:var(--shadow-card);}
+.equipo-avatar{width:72px; height:72px; border-radius:50%; background:var(--verde-selva); color:var(--tierra); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:1.6rem; font-weight:700; margin:0 auto 16px;}
+.equipo-card h3{font-size:1.15rem; margin-bottom:4px;}
+.equipo-card .rol{font-family:var(--font-mono); font-size:.78rem; text-transform:uppercase; color:var(--acento-oscuro); font-weight:600;}
+
+/* ============================================================
+   TOAST & FAB
+   ============================================================ */
+.toast{
+  position:fixed; bottom:24px; right:24px; z-index:2000;
+  background:var(--verde-selva); color:var(--tierra);
+  padding:14px 22px; border-radius:var(--radius-md); box-shadow:var(--shadow-soft);
+  font-weight:600; font-size:.9rem; max-width:360px;
+  opacity:0; transform:translateY(16px); transition:all .3s var(--ease); pointer-events:none;
+}
+.toast.show{opacity:1; transform:translateY(0); pointer-events:auto;}
+.toast.error{background:#c0392b; color:#fff;}
+
+.fab{
+  position:fixed; bottom:24px; left:24px; z-index:900;
+  background:var(--acento); color:var(--verde-selva);
+  border:none; border-radius:999px; padding:12px 20px;
+  font-weight:700; font-size:.88rem; box-shadow:var(--shadow-soft);
+  display:flex; align-items:center; gap:8px; transition:transform .2s var(--ease);
+}
+.fab:hover{transform:scale(1.05);}
+
+/* FOOTER */
+footer{background:var(--verde-selva-2); color:rgba(243,238,225,.75); padding:60px 0 30px; font-size:.9rem;}
+footer h3, footer h4{color:var(--tierra);}
+.footer-grid{display:grid; grid-template-columns:2fr 1fr 1fr; gap:36px; margin-bottom:40px;}
+.footer-links{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px;}
+.footer-links a{text-decoration:none;}
+.footer-links a:hover{color:var(--tierra);}
+.footer-bottom{border-top:1px solid rgba(255,255,255,.1); padding-top:24px; text-align:center; font-size:.8rem;}
+@media (max-width:720px){ .footer-grid{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+
+<header class="navbar">
+  <div class="nav-inner">
+    <a href="#" class="brand">
+      <svg viewBox="0 0 64 64" fill="none">
+        <rect width="64" height="64" rx="14" fill="#1B4332"/>
+        <path d="M8 44 L22 26 L32 38 L40 22 L56 44 Z" fill="#E8963B"/>
+        <path d="M4 48 Q32 38 60 48 L60 56 L4 56 Z" fill="#2C6E8C"/>
+        <circle cx="46" cy="16" r="7" fill="#F2B705"/>
+      </svg>
+      <div>
+        DORADAL EXPLORA
+        <small>Descubre. Disfruta. Cuida.</small>
+      </div>
+    </a>
+
+    <nav>
+      <ul class="nav-links">
+        <li><a href="#inicio" class="active">Inicio</a></li>
+        <li><a href="#que-hacer">Qué Hacer</a></li>
+        <li><a href="#planifica">Planifica</a></li>
+        <li><a href="#mapa">Mapa</a></li>
+        <li><a href="#hipopotamos">Hipopótamos</a></li>
+        <li><a href="#directorio">Directorio</a></li>
+        <li><a href="#contactos">Contactos</a></li>
+        <li><a href="#proyecto">Proyecto</a></li>
+      </ul>
+    </nav>
+
+    <div class="nav-search">
+      <input type="text" id="globalSearch" placeholder="Buscar sitio..." aria-label="Buscar en la página">
+      <button id="searchBtn" aria-label="Ejecutar búsqueda">🔍</button>
+    </div>
+
+    <button class="hamburger" id="hamburgerBtn" aria-label="Abrir menú de navegación">
+      <span></span><span></span><span></span>
+    </button>
+  </div>
+</header>
+
+<div class="mobile-panel" id="mobilePanel">
+  <div class="mobile-search">
+    <input type="text" id="mobileSearchInput" placeholder="Buscar sitio o actividad...">
+    <button id="mobileSearchBtn">Ir</button>
+  </div>
+  <a href="#inicio" class="mobile-link">Inicio</a>
+  <a href="#que-hacer" class="mobile-link">Qué hacer</a>
+  <a href="#planifica" class="mobile-link">Planifica tu visita</a>
+  <a href="#mapa" class="mobile-link">Mapa interactivo</a>
+  <a href="#hipopotamos" class="mobile-link">Hipopótamos</a>
+  <a href="#directorio" class="mobile-link">Directorio</a>
+  <a href="#contactos" class="mobile-link">Contactos</a>
+  <a href="#proyecto" class="mobile-link">Sobre el proyecto</a>
+</div>
+
+<section id="inicio" class="hero">
+  <div class="hero-topo"></div>
+  <div class="hero-inner">
+    <span class="eyebrow hero-eyebrow">Proyecto Escolar · Doradal, Antioquia</span>
+    <h1>Descubre Doradal</h1>
+    <p class="subtitle">Naturaleza, aventura, cultura y experiencias inolvidables en un solo lugar.</p>
+    <p class="lead">Explora los mejores lugares de Doradal, descubre qué hacer, encuentra actividades, consulta información útil y disfruta este destino de una manera segura y responsable.</p>
+    
+    <div class="hero-ctas">
+      <a href="#mapa" class="btn btn-primary">🗺️ Explorar Doradal</a>
+      <a href="#que-hacer" class="btn btn-outline">🌴 ¿Qué hacer?</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="num" id="statLugares">0</div>
+        <div class="lbl">Lugares de interés</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num" id="statActividades">0</div>
+        <div class="lbl">Actividades para explorar</div>
+      </div>
+      <div class="hero-stat">
+        <div class="num" id="statReportes">0</div>
+        <div class="lbl">Reportes ciudadanos</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="proyecto" class="container">
+  <div class="section-head center">
+    <span class="eyebrow">Aporte Escolar</span>
+    <h2>¿Por qué creamos Doradal Explora?</h2>
+    <p>Iniciativa tecnológica orientada al turismo sostenible y la prevención de riesgos en el Magdalena Medio.</p>
+  </div>
+
+  <div class="problema-grid">
+    <div class="problema-card reveal">
+      <span class="tag tag-problema">El Problema</span>
+      <h3>Información turística y de seguridad dispersa</h3>
+      <p>Los turistas y habitantes encuentran información turística dispersa entre múltiples redes sociales y sitios web, dificultando la planificación de actividades y el acceso rápido a contactos de emergencia o precauciones frente a la fauna silvestre.</p>
+    </div>
+
+    <div class="problema-card reveal">
+      <span class="tag tag-solucion">Nuestra Solución</span>
+      <h3>Plataforma Digital Centralizada</h3>
+      <p>Creamos Doradal Explora: una solución web accesible desde dispositivos móviles que reúne puntos turísticos, mapas interactivos, recomendaciones, directorio verificado y canal ciudadano para el avistamiento de fauna.</p>
+    </div>
+  </div>
+
+  <div class="flujo reveal">
+    <div class="flujo-item"><span class="flujo-num">📌</span><span>Problemática</span></div>
+    <span class="flujo-arrow">➔</span>
+    <div class="flujo-item"><span class="flujo-num">💻</span><span>Tecnología</span></div>
+    <span class="flujo-arrow">➔</span>
+    <div class="flujo-item"><span class="flujo-num">🗺️</span><span>Plataforma</span></div>
+    <span class="flujo-arrow">➔</span>
+    <div class="flujo-item"><span class="flujo-num">🌿</span><span>Turismo Seguro</span></div>
+  </div>
+</section>
+
+<section id="que-hacer" class="section-dark">
+  <div class="container">
+    <div class="section-head left">
+      <span class="eyebrow" style="color:var(--acento-suave);">Destinos y Actividades</span>
+      <h2>¿Qué hacer en Doradal?</h2>
+      <p>Descubre los atractivos emblemáticos y las mejores experiencias en la región.</p>
+    </div>
+
+    <div class="grid-cards">
+      <div class="card reveal">
+        <div class="card-media">🌊</div>
+        <div class="card-body">
+          <h3>Cañón del Río Claro</h3>
+          <p>Reserva natural con cañones de mármol, aguas cristalinas y selva húmeda tropical.</p>
+          <ul class="card-meta">
+            <li>📍 Ubicación: Vía Medellín - Bogotá</li>
+            <li>⏱️ Tiempo recomendado: Día completo</li>
+            <li>🧗 Actividades: Rafting, Canopy, Cavernas</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <div class="card-media">🏘️</div>
+        <div class="card-body">
+          <h3>La Aldea (Santorini Colombiano)</h3>
+          <p>Barrio con arquitectura mediterránea de fachadas blancas y pasajes escalonados.</p>
+          <ul class="card-meta">
+            <li>📍 Ubicación: Zona urbana de Doradal</li>
+            <li>⏱️ Tiempo recomendado: 2 a 3 horas</li>
+            <li>📸 Actividades: Fotografía, caminata, gastronomía</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <div class="card-media">🌿</div>
+        <div class="card-body">
+          <h3>Ecoturismo y Senderismo</h3>
+          <p>Rutas de avistamiento de aves, flora nativa y quebradas en el Magdalena Medio.</p>
+          <ul class="card-meta">
+            <li>📍 Ubicación: Varios sectores</li>
+            <li>⏱️ Tiempo recomendado: Medio día</li>
+            <li>🥾 Actividades: Senderismo, fotografía, baño en río</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card reveal">
+        <div class="card-media">🏍️</div>
+        <div class="card-body">
+          <h3>Aventura en Cuatrimotos y Tubing</h3>
+          <p>Recorridos de adrenalina por trochas rurales y descenso suave por ríos.</p>
+          <ul class="card-meta">
+            <li>📍 Ubicación: Salidas desde el casco urbano</li>
+            <li>⏱️ Tiempo recomendado: 3 horas</li>
+            <li>🌊 Actividades: Tubing, ruta 4x4</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="napoles-card reveal">
+      <div class="napoles-media">🦛</div>
+      <div class="napoles-body">
+        <span class="eyebrow">Atracción Principal</span>
+        <h2>Parque Temático Hacienda Nápoles</h2>
+        <p>Centro de entretenimiento, conservación ambiental y parques acuáticos en el Magdalena Medio.</p>
+        
+        <ul class="contact-list">
+          <li><strong>📍 Ubicación:</strong> Km 165 Vía Medellín - Bogotá</li>
+          <li><strong>📞 Teléfono Medellín:</strong> <a href="tel:6044442975">(604) 444-29-75</a></li>
+          <li><strong>📞 Línea nacional:</strong> <a href="tel:018000510344">018000 510 344</a></li>
+          <li><strong>💬 WhatsApp:</strong> <a href="https://wa.me/573136286931" target="_blank" rel="noopener">+57 313 628 6931</a></li>
+          <li><strong>✉️ Correo:</strong> <a href="mailto:info@haciendanapoles.com">info@haciendanapoles.com</a></li>
+        </ul>
+
+        <div style="display:flex; gap:12px; flex-wrap:wrap;">
+          <a href="https://haciendanapoles.com/" target="_blank" rel="noopener" class="btn btn-dark btn-sm">Visitar sitio oficial ↗</a>
+          <a href="https://wa.me/573136286931" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Contactar vía WhatsApp</a>
+        </div>
+        <p class="price-warning">* Los precios y pasaportes pueden variar. Consulta el sitio oficial antes de tu visita.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="planifica" class="container">
+  <div class="section-head center">
+    <span class="eyebrow">Recomendador Interactivo</span>
+    <h2>Planifica tu visita</h2>
+    <p>¿No sabes qué hacer? Selecciona tu disponibilidad y preferencia para armar tu plan.</p>
+  </div>
+
+  <div class="planifica-box reveal">
+    <div class="planifica-step">
+      <h3>1. ¿Cuánto tiempo tienes disponible?</h3>
+      <div class="chip-group" id="timeChips">
+        <button class="chip active" data-time="2h">2 Horas</button>
+        <button class="chip" data-time="medio">Medio día</button>
+        <button class="chip" data-time="1dia">1 Día completo</button>
+        <button class="chip" data-time="finsemana">Fin de semana</button>
+      </div>
+    </div>
+
+    <div class="planifica-step">
+      <h3>2. ¿Qué tipo de experiencia buscas?</h3>
+      <div class="chip-group" id="prefChips">
+        <button class="chip active" data-pref="aventura">🏃 Aventura</button>
+        <button class="chip" data-pref="naturaleza">🌿 Naturaleza</button>
+        <button class="chip" data-pref="familia">👨‍👩‍👧‍👦 Familia</button>
+        <button class="chip" data-pref="fotografia">📸 Fotografía</button>
+      </div>
+    </div>
+
+    <hr style="border:none; border-top:1px solid var(--tierra-2); margin:28px 0;">
+
+    <div class="itinerario-result" id="itinerarioResult">
+      <p class="itinerario-hint">Selecciona las opciones superiores para ver las recomendaciones.</p>
+    </div>
+  </div>
+</section>
+
+<section id="mapa" class="container">
+  <div class="section-head left">
+    <span class="eyebrow">Geolocalización</span>
+    <h2>Mapa Interactivo de Doradal</h2>
+    <p>Filtra los puntos de interés, servicios y zonas de reporte ciudadano.</p>
+  </div>
+
+  <div class="mapa-filtros">
+    <label class="filtro-chip"><input type="checkbox" value="turismo" checked> 🟢 Turismo</label>
+    <label class="filtro-chip"><input type="checkbox" value="actividades" checked> 🔵 Actividades</label>
+    <label class="filtro-chip"><input type="checkbox" value="restaurantes" checked> 🟠 Gastronomía</label>
+    <label class="filtro-chip"><input type="checkbox" value="hospedaje" checked> 🟣 Hospedaje</label>
+    <label class="filtro-chip"><input type="checkbox" value="seguridad" checked> 🔴 Seguridad</label>
+    <label class="filtro-chip"><input type="checkbox" value="hipopotamo" checked> 🦛 Avistamientos</label>
+  </div>
+
+  <div class="mapa-wrap">
+    <div class="mapa-status" id="mapStatus">Cargando mapa...</div>
+    <div id="map"></div>
+  </div>
+  <p class="mapa-note">* Los marcadores de hipopótamos corresponden a reportes ciudadanos informativos y no constituyen datos oficiales.</p>
+</section>
+
+<section id="hipopotamos" class="container">
+  <div class="section-head left">
+    <span class="eyebrow">Seguridad y Prevención</span>
+    <h2>🦛 Hipopótamos en Doradal</h2>
+    <p>Educación sobre la fauna introducida en la región y protocolo de convivencia segura.</p>
+  </div>
+
+  <div class="hipo-grid">
+    <div class="hipo-info reveal">
+      <h3>Contexto Ambiental</h3>
+      <p>Los hipopótamos fueron introducidos en la zona en la década de 1980. Al no tener depredadores naturales y contar con abundantes fuentes hídricas, su población ha crecido significativamente en la cuenca del Río Magdalena.</p>
+      <p>Aunque son animales llamativos, son territoriales y potencialmente peligrosos. Es fundamental mantener precauciones tanto para la seguridad de la comunidad como para el cuidado del ecosistema.</p>
+    </div>
+
+    <div class="hipo-emergencia reveal" id="reportar">
+      <h3>🚨 Protocolo si ves un hipopótamo</h3>
+      <ol class="emergencia-list">
+        <li><strong>Mantén la distancia:</strong> No te acerques bajo ninguna circunstancia.</li>
+        <li><strong>No lo alimentes:</strong> Ni intentes atraer su atención.</li>
+        <li><strong>No lo provoques:</strong> Evita gritar, usar flashes o hacer movimientos bruscos.</li>
+        <li><strong>Aléjate con calma:</strong> Camina despacio en dirección opuesta hacia un lugar elevado o protegido.</li>
+        <li><strong>Reporta:</strong> Registra el avistamiento para mantener informada a la comunidad.</li>
+      </ol>
+    </div>
+  </div>
+
+  <div class="reporte-box reveal">
+    <h3>📍 Registrar reporte ciudadano de avistamiento</h3>
+    <p class="form-note">Formulario para turistas y residentes. Los reportes se visualizarán en el mapa con la etiqueta <em>"Pendiente de verificación"</em>.</p>
+
+    <form id="reportForm" novalidate>
+      <div class="form-grid">
+        <div class="field">
+          <label for="fecha">Fecha *</label>
+          <input type="date" id="fecha" required>
+        </div>
+        <div class="field">
+          <label for="hora">Hora aproximada *</label>
+          <input type="time" id="hora" required>
+        </div>
+        <div class="field">
+          <label for="ubicacion">Ubicación / Sector *</label>
+          <input type="text" id="ubicacion" placeholder="Ej: Cerca al puente sobre el Río Doradal" required>
+        </div>
+        <div class="field">
+          <label for="cantidad">Cantidad aproximada *</label>
+          <input type="number" id="cantidad" min="1" max="50" value="1" required>
+        </div>
+        <div class="field field-wide">
+          <label for="descripcion">Descripción de la situación *</label>
+          <textarea id="descripcion" rows="3" placeholder="Describe qué estaba haciendo el animal y puntos de referencia cercanos..." required></textarea>
+        </div>
+      </div>
+
+      <div class="geo-row">
+        <button type="button" id="geoBtn" class="btn btn-dark btn-sm">📍 Adjuntar mi ubicación GPS</button>
+        <span class="geo-status" id="geoStatus"></span>
+      </div>
+
+      <div class="upload-box" id="uploadBox">
+        <label for="fotoInput">📸 Adjuntar fotografía opcional</label>
+        <input type="file" id="fotoInput" accept="image/*" style="display:none;">
+        <span style="font-size:.85rem; color:var(--gris-medio);">Haz clic para seleccionar o arrastra una imagen</span>
+        <div class="upload-preview" id="uploadPreview" style="display:none;">
+          <img id="previewImg" src="" alt="Vista previa">
+          <button type="button" id="removeFoto" class="btn btn-outline btn-sm" style="color:var(--gris-oscuro); border-color:var(--gris-medio);">Eliminar foto</button>
+        </div>
+      </div>
+
+      <div style="margin-top:24px;">
+        <button type="submit" id="submitReportBtn" class="btn btn-primary">📤 Enviar reporte ciudadano</button>
+      </div>
+    </form>
+  </div>
+</section>
+
+<section id="directorio" class="container">
+  <div class="section-head left">
+    <span class="eyebrow">Comercio Local</span>
+    <h2>Directorio Turístico de Doradal</h2>
+    <p>Explora establecimientos de hospedaje, restaurantes y servicios locales.</p>
+  </div>
+
+  <div class="directorio-toolbar">
+    <input type="text" id="dirSearch" class="dir-search-input" placeholder="🔍 Buscar por nombre o servicio en Doradal...">
+    <div class="chip-group" id="dirFilterChips">
+      <button class="chip active" data-cat="todos">Todos</button>
+      <button class="chip" data-cat="hospedaje">🏨 Hospedaje</button>
+      <button class="chip" data-cat="restaurante">🍽️ Gastronomía</button>
+      <button class="chip" data-cat="actividades">🌊 Actividades y Tours</button>
+    </div>
+  </div>
+
+  <p class="dir-disclaimer">ℹ️ Los negocios que se presentan cuentan con información básica verificada. Si administras un negocio en Doradal y deseas actualizar datos, contáctanos.</p>
+
+  <div class="grid-directorio" id="dirContainer">
+    </div>
+</section>
+
+<section id="contactos" class="section-dark">
+  <div class="container">
+    <div class="section-head left">
+      <span class="eyebrow" style="color:var(--acento-suave);">Directorio Oficial</span>
+      <h2>📞 Contactos útiles y de emergencia</h2>
+      <p>Líneas telefónicas de autoridades y entidades con presencia en la región.</p>
+    </div>
+
+    <div class="grid-contacts">
+      <div class="contact-card">
+        <h3>🚓 Policía Nacional (Doradal)</h3>
+        <p>Seguridad ciudadana y atención de cuadrante.</p>
+        <p>📞 <a href="tel:123">123</a> / <a href="tel:3117820000">Línea local disponible</a></p>
+      </div>
+
+      <div class="contact-card">
+        <h3>🚑 Urgencias Médicas / Salud</h3>
+        <p>Atención de emergencias y centro de salud local.</p>
+        <p>📞 <a href="tel:125">125</a></p>
+      </div>
+
+      <div class="contact-card">
+        <h3>🌱 Autoridad Ambiental (CORNARE)</h3>
+        <p>Gestión ambiental y protección de fauna silvestre.</p>
+        <p>📞 <a href="tel:6045461616">(604) 546-16-16</a></p>
+      </div>
+
+      <div class="contact-card">
+        <h3>🏛️ Alcaldía de Puerto Triunfo</h3>
+        <p>Administración municipal cabecera de Doradal.</p>
+        <p>📞 <a href="tel:6048352011">(604) 835-20-11</a></p>
+      </div>
+
+      <div class="contact-card">
+        <h3>🦛 Parque Hacienda Nápoles</h3>
+        <p>Línea de información turística y parque.</p>
+        <p>📞 <a href="tel:018000510344">018000 510 344</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container">
+  <div class="section-head center">
+    <span class="eyebrow">Proyecto Escolar</span>
+    <h2>Conoce al equipo creador</h2>
+    <p>Estudiantes comprometidos con aportar una solución digital útil para nuestro municipio.</p>
+  </div>
+
+  <div class="grid-equipo">
+    <div class="equipo-card reveal">
+      <div class="equipo-avatar">CC</div>
+      <h3>Carlos Castaño</h3>
+      <span class="rol">Desarrollo & Diseño</span>
+    </div>
+
+    <div class="equipo-card reveal">
+      <div class="equipo-avatar">SG</div>
+      <h3>Sebastián Grisales</h3>
+      <span class="rol">Investigación & Contenidos</span>
+    </div>
+
+    <div class="equipo-card reveal">
+      <div class="equipo-avatar">SM</div>
+      <h3>Stiven Muñoz</h3>
+      <span class="rol">Desarrollo & Cartografía</span>
+    </div>
+  </div>
+
+  <p style="text-align:center; margin-top:32px; color:var(--gris-medio); font-style:italic;">
+    "Un proyecto escolar creado para aportar una solución tecnológica a una necesidad de nuestro territorio."
+  </p>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div>
+        <h3>DORADAL EXPLORA</h3>
+        <p>“Descubre. Disfruta. Cuida.”</p>
+        <p style="font-size:.85rem;">Plataforma digital para la integración turística, ambiental y comunitaria de Doradal, Antioquia.</p>
+      </div>
+
+      <div>
+        <h4>Navegación</h4>
+        <ul class="footer-links">
+          <li><a href="#inicio">Inicio</a></li>
+          <li><a href="#que-hacer">Qué hacer</a></li>
+          <li><a href="#mapa">Mapa interactivo</a></li>
+          <li><a href="#hipopotamos">Hipopótamos</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h4>Proyecto</h4>
+        <ul class="footer-links">
+          <li><a href="#proyecto">Problemática</a></li>
+          <li><a href="#directorio">Directorio</a></li>
+          <li><a href="#contactos">Contactos</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>Proyecto escolar desarrollado por <strong>Carlos Castaño · Sebastián Grisales · Stiven Muñoz</strong>.</p>
+      <p>Este proyecto tiene fines educativos y busca promover el turismo responsable, la seguridad y el conocimiento del territorio.</p>
+    </div>
+  </div>
+</footer>
+
+<button class="fab" id="fabBtn">📍 Reportar Hipopótamo</button>
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     BASE DE DATOS REAL (SIN REGISTROS DE DEMOSTRACIÓN)
+     ============================================================ */
+  var LUGARES_BASE = [
+    {
+      id: "napoles",
+      nombre: "Parque Temático Hacienda Nápoles",
+      categoria: "turismo",
+      subcat: "actividades",
+      lat: 5.900999,
+      lng:-74.724028,
+      descripcion: "Atracción turística y parque de conservación con atracciones acuáticas y santuario de fauna.",
+      direccion: "Km 165 Vía Medellín - Bogotá",
+      telefono: "018000510344",
+      icono: "🦛"
+    },
+    {
+      id: "rio-claro",
+      nombre: "Reserva Natural Cañón del Río Claro",
+      categoria: "turismo",
+      subcat: "actividades",
+      lat: 5.9011,
+      lng: -74.8550,
+      descripcion: "Reserva natural famosa por su cañón de mármol, actividades de aventura y ecoturismo.",
+      direccion: "Vía Bogotá - Medellín, Puerto Triunfo",
+      telefono: "(604) 835-2011",
+      icono: "🌊"
+    },
+    {
+      id: "la-aldea",
+      nombre: "Barrio La Aldea (Santorini Colombiano)",
+      categoria: "turismo",
+      subcat: "turismo",
+      lat: 5.900900,
+      lng: -74.740385,
+      descripcion: "Sector residencial y turístico de arquitectura mediterránea blanca en Doradal.",
+      direccion: "Doradal, Antioquia",
+      telefono: "Información local",
+      icono: "🏘️"
+    }
+  ];
+
+  var DIRECTORIO_BASE = [
+    {
+      nombre: "Hacienda Nápoles - Puntos de Venta",
+      categoria: "actividades",
+      descripcion: "Taquillas oficiales e información de pasaportes del parque.",
+      contacto: "018000 510 344",
+      icono: "🎟️"
+    },
+    {
+      nombre: "Reserva Cañón del Río Claro",
+      categoria: "actividades",
+      descripcion: "Deportes de aventura: rafting, canopy, espeleología y hospedaje de reserva.",
+      contacto: "+57 311 354 5454",
+      icono: "🌊"
+    }
+  ];
+
+  /* ============================================================
+     ESTADO Y PERSISTENCIA (localStorage)
+     ============================================================ */
+  function getReportesGuardados(){
+    try {
+      var data = localStorage.getItem("doradal_reportes");
+      return data ? JSON.parse(data) : [];
+    } catch(e) {
+      return [];
+    }
+  }
+
+  function saveReporteGuardado(nuevo){
+    var lista = getReportesGuardados();
+    lista.push(nuevo);
+    try {
+      localStorage.setItem("doradal_reportes", JSON.stringify(lista));
+    } catch(e){ console.error(e); }
+  }
+
+  /* ============================================================
+     CONTADORES Y ESTADÍSTICAS DInÁMICAS
+     ============================================================ */
+  function actualizarEstadisticas(){
+    var reportes = getReportesGuardados();
+    document.getElementById("statLugares").textContent = LUGARES_BASE.length;
+    document.getElementById("statActividades").textContent = "8+";
+    document.getElementById("statReportes").textContent = reportes.length;
+  }
+
+  /* ============================================================
+     TOAST
+     ============================================================ */
+  function showToast(msg, type){
+    var toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.className = "toast show" + (type === "error" ? " error" : "");
+    setTimeout(function(){
+      toast.className = "toast";
+    }, 4000);
+  }
+
+  /* ============================================================
+     NAVBAR & MENÚ MÓVIL
+     ============================================================ */
+  var hamburgerBtn = document.getElementById("hamburgerBtn");
+  var mobilePanel = document.getElementById("mobilePanel");
+
+  hamburgerBtn.addEventListener("click", function(){
+    var isOpen = mobilePanel.classList.toggle("open");
+    hamburgerBtn.classList.toggle("open", isOpen);
+  });
+
+  document.querySelectorAll(".mobile-link").forEach(function(link){
+    link.addEventListener("click", function(){
+      mobilePanel.classList.remove("open");
+      hamburgerBtn.classList.remove("open");
+    });
+  });
+
+  /* Búsqueda global */
+  function realizarBusqueda(q){
+    if(!q || !q.trim()) return;
+    var query = q.toLowerCase().trim();
+    var dirSection = document.getElementById("directorio");
+    dirSection.scrollIntoView({ behavior:"smooth" });
+    var dirSearch = document.getElementById("dirSearch");
+    if(dirSearch){
+      dirSearch.value = query;
+      dirSearch.dispatchEvent(new Event("input"));
+    }
+  }
+
+  document.getElementById("searchBtn").addEventListener("click", function(){
+    realizarBusqueda(document.getElementById("globalSearch").value);
+  });
+
+  document.getElementById("globalSearch").addEventListener("keypress", function(e){
+    if(e.key === "Enter") realizarBusqueda(this.value);
+  });
+
+  document.getElementById("mobileSearchBtn").addEventListener("click", function(){
+    realizarBusqueda(document.getElementById("mobileSearchInput").value);
+    mobilePanel.classList.remove("open");
+    hamburgerBtn.classList.remove("open");
+  });
+
+  /* ============================================================
+     RECOMENDADOR INTERACTIVO DE PLANES
+     ============================================================ */
+  var selectedTime = "2h";
+  var selectedPref = "aventura";
+
+  var RECOMENDACIONES = {
+    "2h-aventura": ["🏎️ Cuatrimotos por rutas cercanas", "🍽️ Almuerzo en restaurante local"],
+    "2h-naturaleza": ["🌿 Paseo fotográfico por La Aldea", "🥤 Descanso con refresco natural"],
+    "2h-familia": ["🏘️ Recorrido guiado por La Aldea", "🍦 Helado artesanal en el centro"],
+    "2h-fotografia": ["📸 Mirador de La Aldea", "🌿 Fachadas mediterráneas"],
+    
+    "medio-aventura": ["🌊 Rafting ligero en Río Claro", "🍲 Gastronomía típica en Doradal"],
+    "medio-naturaleza": ["🥾 Senderismo ecoturístico", "🌊 Visita a quebradas locales"],
+    "medio-familia": ["🦛 Parque Nápoles (Pasaporte Básico)", "🍽️ Almuerzo familiar"],
+    "medio-fotografia": ["🏘️ La Aldea al atardecer", "🌊 Cañón del Río Claro"],
+
+    "1dia-aventura": ["🌊 Día completo de rafting y cavernas en Río Claro", "🏍️ Tour de cuatrimotos al atardecer"],
+    "1dia-naturaleza": ["🌿 Reserva Río Claro + Avistamiento", "🏘️ La Aldea de noche"],
+    "1dia-familia": ["🦛 Día completo Hacienda Nápoles", "🍽️ Cena típica en Doradal"],
+    "1dia-fotografia": ["📸 Amanecer en el Cañón", "🏘️ Arquitectura de La Aldea", "🌅 Atardecer en el puente"],
+
+    "finsemana-aventura": ["Día 1: Río Claro + Rafting", "Día 2: Hacienda Nápoles + Cuatrimotos"],
+    "finsemana-naturaleza": ["Día 1: Ecoturismo en Río Claro", "Día 2: Senderos nativos e hidrografía"],
+    "finsemana-familia": ["Día 1: Parque Temático Nápoles", "Día 2: La Aldea y descanso en piscina"],
+    "finsemana-fotografia": ["Día 1: Cañón de Mármol Río Claro", "Día 2: La Aldea y paisajes rurales"]
+  };
+
+  function renderItinerario(){
+    var key = selectedTime + "-" + selectedPref;
+    var items = RECOMENDACIONES[key] || ["🌿 Explora los destinos del mapa e itinerarios locales."];
+    var container = document.getElementById("itinerarioResult");
+
+    var html = '<h3>Tu plan ideal recomendado</h3><div class="itinerario-grid">';
+    items.forEach(function(item, idx){
+      var momento = idx === 0 ? "Mañana / Inicio" : (idx === 1 ? "Tarde / Continuación" : "Cierre");
+      html += '<div class="itinerario-item"><div class="momento">' + momento + '</div><div class="lugar">' + item + '</div></div>';
+    });
+    html += '</div>';
+    container.innerHTML = html;
+  }
+
+  document.querySelectorAll("#timeChips .chip").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("#timeChips .chip").forEach(function(c){ c.classList.remove("active"); });
+      this.classList.add("active");
+      selectedTime = this.getAttribute("data-time");
+      renderItinerario();
+    });
+  });
+
+  document.querySelectorAll("#prefChips .chip").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("#prefChips .chip").forEach(function(c){ c.classList.remove("active"); });
+      this.classList.add("active");
+      selectedPref = this.getAttribute("data-pref");
+      renderItinerario();
+    });
+  });
+
+  renderItinerario();
+
+ /* ============================================================
+     MAPA INTERACTIVO (LEAFLET)
+     ============================================================ */
+  var map, markersGroup;
+
+  // Paleta de colores para los pines del mapa
+  var CATEGORY_COLOR = { 
+    naturaleza: "#2E7D4F", 
+    actividades: "#2C6E8C", 
+    restaurantes: "#E8963B", 
+    hospedaje: "#8E5FB0", 
+    seguridad: "#C0392B", 
+    turismo: "#1B4332",
+    hipopotamo: "#12362A" 
+  };
+
+  // Función para crear el pin personalizado con emoji
+  function makeDivIcon(cat, emoji){
+    var color = CATEGORY_COLOR[cat] || "#333";
+    return L.divIcon({
+      className: "",
+      html: '<div style="background:' + color + ';width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.35);border:2px solid #fff;"><span style="transform:rotate(45deg);font-size:14px;">' + emoji + '</span></div>',
+      iconSize:[30,30], iconAnchor:[15,29], popupAnchor:[0,-28]
+    });
+  }
+
+  function initMap(){
+    var mapStatus = document.getElementById("mapStatus");
+    if(typeof L === "undefined"){
+      mapStatus.textContent = "Error al cargar la librería de mapas.";
+      return;
+    }
+
+    /* Coordenadas centro de Doradal */
+    map = L.map('map').setView([5.892, -74.728], 13);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    markersGroup = L.layerGroup().addTo(map);
+    mapStatus.style.display = "none";
+
+    cargarPuntosEnMapa();
+  }
+
+  function cargarPuntosEnMapa(){
+    if(!markersGroup) return;
+    markersGroup.clearLayers();
+
+    // Filtros activos
+    var activos = [];
+    document.querySelectorAll(".mapa-filtros input:checked").forEach(function(chk){
+      activos.push(chk.value);
+    });
+
+    // Puntos Base Turísticos
+    LUGARES_BASE.forEach(function(p){
+      if(activos.includes(p.categoria) || activos.includes(p.subcat)){
+        var marker = L.marker([p.lat, p.lng], { icon: makeDivIcon(p.categoria, p.icono) });
+        var popContent = '<div class="popup-title">' + p.icono + ' ' + p.nombre + '</div>' +
+                         '<span class="popup-tag">' + p.categoria + '</span>' +
+                         '<p style="margin:4px 0;">' + p.descripcion + '</p>' +
+                         '<small>📍 ' + p.direccion + '</small>';
+        marker.bindPopup(popContent);
+        markersGroup.addLayer(marker);
+      }
+    });
+
+    // Reportes Ciudadanos de Hipopótamos
+    var reportes = getReportesGuardados();
+    reportes.forEach(function(r){
+      if(activos.includes("hipopotamo") && r.lat && r.lng){
+        var marker = L.marker([r.lat, r.lng], { icon: makeDivIcon("hipopotamo", "🦛") });
+        var pop = '<div class="popup-title">🦛 Avistamiento Reportado</div>' +
+                  '<span class="popup-tag" style="background:#F6D9AC; color:#C9761F;">Reporte Ciudadano</span>' +
+                  '<p style="margin:4px 0;"><strong>Cantidad:</strong> ' + r.cantidad + '</p>' +
+                  '<p style="margin:4px 0;">' + r.descripcion + '</p>' +
+                  '<small>📅 ' + r.fecha + ' ' + r.hora + '</small>';
+        marker.bindPopup(pop);
+        markersGroup.addLayer(marker);
+      }
+    });
+  }
+
+  document.querySelectorAll(".mapa-filtros input").forEach(function(chk){
+    chk.addEventListener("change", cargarPuntosEnMapa);
+  });
+
+  /* ============================================================
+     DIRECTORIO FILTRABLE
+     ============================================================ */
+  function renderDirectorio(filtroTexto, filtroCat){
+    var container = document.getElementById("dirContainer");
+    container.innerHTML = "";
+
+    var texto = (filtroTexto || "").toLowerCase();
+    var cat = filtroCat || "todos";
+
+    var filtrados = DIRECTORIO_BASE.filter(function(item){
+      var matchCat = (cat === "todos" || item.categoria === cat);
+      var matchTexto = item.nombre.toLowerCase().includes(texto) || item.descripcion.toLowerCase().includes(texto);
+      return matchCat && matchTexto;
+    });
+
+    if(filtrados.length === 0){
+      container.innerHTML = '<p style="grid-column:1/-1; color:var(--gris-medio);">No se encontraron establecimientos con el criterio ingresado.</p>';
+      return;
+    }
+
+    filtrados.forEach(function(item){
+      var card = document.createElement("div");
+      card.className = "dir-card";
+      card.innerHTML = '<div class="dir-media">' + item.icono + '</div>' +
+                       '<div class="dir-body">' +
+                         '<h3>' + item.nombre + '</h3>' +
+                         '<p>' + item.descripcion + '</p>' +
+                         '<a>📞 ' + item.contacto + '</a>' +
+                       '</div>';
+      container.appendChild(card);
+    });
+  }
+
+  var currentDirCat = "todos";
+  document.getElementById("dirSearch").addEventListener("input", function(){
+    renderDirectorio(this.value, currentDirCat);
+  });
+
+  document.querySelectorAll("#dirFilterChips .chip").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      document.querySelectorAll("#dirFilterChips .chip").forEach(function(c){ c.classList.remove("active"); });
+      this.classList.add("active");
+      currentDirCat = this.getAttribute("data-cat");
+      renderDirectorio(document.getElementById("dirSearch").value, currentDirCat);
+    });
+  });
+
+  renderDirectorio("", "todos");
+
+  /* ============================================================
+     FORMULARIO DE REPORTE Y GEOLOCALIZACIÓN
+     ============================================================ */
+  var pendingCoords = null;
+  var pendingPhoto = null;
+
+  var geoBtn = document.getElementById("geoBtn");
+  var geoStatus = document.getElementById("geoStatus");
+
+  geoBtn.addEventListener("click", function(){
+    if(!navigator.geolocation){
+      geoStatus.textContent = "La geolocalización no está soportada en tu navegador.";
+      geoStatus.className = "geo-status err";
+      return;
+    }
+    geoStatus.textContent = "Obteniendo coordenadas GPS...";
+    geoStatus.className = "geo-status";
+
+    navigator.geolocation.getCurrentPosition(function(pos){
+      pendingCoords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+      geoStatus.textContent = "✓ Ubicación obtenida: (" + pendingCoords.lat.toFixed(4) + ", " + pendingCoords.lng.toFixed(4) + ")";
+      geoStatus.className = "geo-status ok";
+    }, function(){
+      /* Si se deniega o falla la ubicación, se usa la ubicación central por defecto */
+      pendingCoords = { lat: 5.892 + (Math.random() * 0.01 - 0.005), lng: -74.728 + (Math.random() * 0.01 - 0.005) };
+      geoStatus.textContent = "📍 Ubicación aproximada en Doradal asignada.";
+      geoStatus.className = "geo-status ok";
+    });
+  });
+
+  /* Carga de Imagen */
+  var fotoInput = document.getElementById("fotoInput");
+  var uploadBox = document.getElementById("uploadBox");
+  var uploadPreview = document.getElementById("uploadPreview");
+  var previewImg = document.getElementById("previewImg");
+
+  uploadBox.addEventListener("click", function(e){
+    if(e.target.id !== "removeFoto") fotoInput.click();
+  });
+
+  fotoInput.addEventListener("change", function(){
+    if(this.files && this.files[0]){
+      var file = this.files[0];
+      var reader = new FileReader();
+      reader.onload = function(e){
+        pendingPhoto = e.target.result;
+        previewImg.src = pendingPhoto;
+        uploadPreview.style.display = "flex";
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  document.getElementById("removeFoto").addEventListener("click", function(e){
+    e.stopPropagation();
+    pendingPhoto = null;
+    fotoInput.value = "";
+    uploadPreview.style.display = "none";
+  });
+
+  /* Enviar Formulario */
+  var reportForm = document.getElementById("reportForm");
+  reportForm.addEventListener("submit", function(e){
+    e.preventDefault();
+
+    var fecha = document.getElementById("fecha").value;
+    var hora = document.getElementById("hora").value;
+    var ubicacion = document.getElementById("ubicacion").value.trim();
+    var cantidad = document.getElementById("cantidad").value;
+    var descripcion = document.getElementById("descripcion").value.trim();
+
+    if(!fecha || !hora || !ubicacion || !descripcion){
+      showToast("Por favor completa los campos obligatorios.", "error");
+      return;
+    }
+
+    var coords = pendingCoords || { lat: 5.892, lng: -74.728 };
+
+    var nuevoReporte = {
+      id: Date.now(),
+      fecha: fecha,
+      hora: hora,
+      ubicacion: ubicacion,
+      cantidad: cantidad,
+      descripcion: descripcion,
+      lat: coords.lat,
+      lng: coords.lng,
+      foto: pendingPhoto
+    };
+
+    saveReporteGuardado(nuevoReporte);
+    actualizarEstadisticas();
+    cargarPuntosEnMapa();
+
+    showToast("¡Reporte ciudadano registrado exitosamente!", "success");
+
+    /* Reset */
+    reportForm.reset();
+    pendingCoords = null;
+    pendingPhoto = null;
+    uploadPreview.style.display = "none";
+    geoStatus.textContent = "";
+  });
+
+  /* Límite fecha hoy */
+  var fechaInput = document.getElementById("fecha");
+  if(fechaInput){
+    fechaInput.max = new Date().toISOString().split("T")[0];
+  }
+
+  /* FAB Scroll */
+  document.getElementById("fabBtn").addEventListener("click", function(){
+    document.getElementById("reportar").scrollIntoView({ behavior:"smooth" });
+  });
+
+  /* Revelado suave en scroll */
+  function revealOnScroll(){
+    var reveals = document.querySelectorAll(".reveal");
+    var windowHeight = window.innerHeight;
+    reveals.forEach(function(el){
+      var elementTop = el.getBoundingClientRect().top;
+      if(elementTop < windowHeight - 60){
+        el.classList.add("is-visible");
+      }
+    });
+  }
+
+  window.addEventListener("scroll", revealOnScroll);
+
+  /* INICIALIZACIÓN GENERAL */
+  window.addEventListener("DOMContentLoaded", function(){
+    initMap();
+    actualizarEstadisticas();
+    revealOnScroll();
+  });
+
+})();
+</script>
+</body>
+</html>
